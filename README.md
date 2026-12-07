@@ -496,19 +496,7 @@ Render environment variables.
 The public deployment URL will be added after deployment and
 successful endpoint validation.
 
-## 14. Implementation Evidence
-
-| Evidence | Screenshot |
-|---|---|
-| Provider connectivity | [View](docs/evidence/01_provider_connectivity.png) |
-| Streaming and response caching | [View](docs/evidence/02_streaming_and_cache.png) |
-| Structured extraction | [View](docs/evidence/03_structured_extraction.png) |
-| Automatic provider fallback | [View](docs/evidence/04_provider_fallback.png) |
-| Automated testing | [View](docs/evidence/05_automated_tests.png) |
-| Latency benchmarking | [View](docs/evidence/06_latency_benchmark.png) |
-| Docker validation | [View](docs/evidence/07_docker_validation.png) |
-
-## 15. Limitations
+## 14. Limitations
 
 - Provider availability depends on external API services and free-tier quotas.
 - The cache is in-memory and is cleared when the application restarts.
