@@ -1,14 +1,40 @@
+
+# Credentials and environment files
 .env
 .env.*
+
+# Local virtual environment
 .venv/
-.git/
+venv/
+
+# Python-generated files
 __pycache__/
+**/__pycache__/
 *.pyc
+*.pyo
+*.pyd
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Version control
+.git/
+.gitignore
+
+# IDE configuration
 .vscode/
+.idea/
+
+# Development and testing files
 tests/
-docs/
-results/
 scripts/
 requirements-dev.txt
+
+# Documentation and benchmark evidence
+docs/
+results/
+README.md
+
+# Temporary files
 *.log
+*.tmp
