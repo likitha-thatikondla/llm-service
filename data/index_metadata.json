@@ -1,0 +1,5 @@
+{
+  "embedding_model": "nvidia/nemotron-3.5-embed-1b",
+  "dimensions": 2048,
+  "chunk_count": 7
+}

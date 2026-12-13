@@ -2,15 +2,26 @@
 """FastAPI entry point for the multi-provider LLM service."""
 
 import asyncio
+import hashlib
 import json
 import logging
 import time
+from pathlib import Path
+from typing import Literal
 
+import numpy as np
 from anyio import CancelScope
+from cachetools import TTLCache
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.config import LOG_LEVEL
+from app.config import (
+    LOG_LEVEL,
+    CACHE_MAX_SIZE,
+    CACHE_TTL_SECONDS,
+    MAX_INPUT_CHARS,
+)
 from app.cache import CachedResponse, response_cache
 from app.limits import request_guard
 from app.router import (
@@ -28,6 +39,61 @@ from app.schemas import (
     HealthResponse,
 )
 
+from app.retrieval.pipeline import retrieve
+from app.retrieval.answer_generator import (
+    generate_answer,
+    UNKNOWN_ANSWER,
+)
+
+
+# ============================================================
+# M2 — Request and Response Schemas
+# ============================================================
+
+class AnswerHistoryMessage(BaseModel):
+    """One message from the previous conversation."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=MAX_INPUT_CHARS)
+
+
+class AnswerRequest(BaseModel):
+    """Request schema for document question answering."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    question: str = Field(
+        min_length=1,
+        max_length=MAX_INPUT_CHARS,
+    )
+
+    history: list[AnswerHistoryMessage] = Field(
+        default_factory=list,
+        max_length=20,
+    )
+
+
+class AnswerCitation(BaseModel):
+    """Verified document citation."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    source: str
+    page: int = Field(ge=1)
+    quote: str = Field(min_length=1)
+
+
+class AnswerResponse(BaseModel):
+    """Response schema for document question answering."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    answer: str
+    found: bool
+    citations: list[AnswerCitation] = Field(default_factory=list)
+
 
 # ============================================================
 # Application Logging
@@ -43,6 +109,125 @@ logger = logging.getLogger("llm_service")
 
 
 # ============================================================
+# M2 — Load Precomputed Document Index
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+
+CHUNKS_PATH = DATA_DIR / "chunks.json"
+VECTORS_PATH = DATA_DIR / "vectors.npy"
+
+
+def load_rag_index():
+    """Load document chunks and embedding vectors."""
+
+    if not CHUNKS_PATH.is_file():
+        raise FileNotFoundError("data/chunks.json is missing.")
+
+    if not VECTORS_PATH.is_file():
+        raise FileNotFoundError("data/vectors.npy is missing.")
+
+    with CHUNKS_PATH.open("r", encoding="utf-8") as file:
+        chunks = json.load(file)
+
+    vectors = np.load(
+        VECTORS_PATH,
+        allow_pickle=False,
+    )
+
+    if not isinstance(chunks, list) or not chunks:
+        raise ValueError("Document chunks are empty or invalid.")
+
+    if vectors.ndim != 2:
+        raise ValueError("Embedding vectors must be two-dimensional.")
+
+    if len(chunks) != vectors.shape[0]:
+        raise ValueError(
+            "Chunk count does not match embedding count."
+        )
+
+    if not np.isfinite(vectors).all():
+        raise ValueError(
+            "Embedding vectors contain invalid values."
+        )
+
+    for chunk in chunks:
+        required_fields = {"document", "page", "text"}
+
+        if not isinstance(chunk, dict):
+            raise ValueError("Invalid document chunk.")
+
+        if not required_fields.issubset(chunk):
+            raise ValueError(
+                "A document chunk is missing required fields."
+            )
+
+    # Generate a version identifier for cache invalidation.
+    digest = hashlib.sha256()
+    digest.update(CHUNKS_PATH.read_bytes())
+    digest.update(VECTORS_PATH.read_bytes())
+
+    corpus_version = digest.hexdigest()
+
+    return chunks, vectors, corpus_version
+
+
+try:
+    RAG_CHUNKS, RAG_VECTORS, CORPUS_VERSION = load_rag_index()
+
+    logger.info(
+        "M2 index loaded chunks=%d dimensions=%d",
+        len(RAG_CHUNKS),
+        RAG_VECTORS.shape[1],
+    )
+
+except Exception as exc:
+    RAG_CHUNKS = None
+    RAG_VECTORS = None
+    CORPUS_VERSION = None
+
+    logger.error(
+        "M2 index unavailable error=%s",
+        type(exc).__name__,
+    )
+
+
+# ============================================================
+# M2 — Bounded Answer Cache
+# ============================================================
+
+RAG_RESPONSE_CACHE = TTLCache(
+    maxsize=CACHE_MAX_SIZE,
+    ttl=CACHE_TTL_SECONDS,
+)
+
+
+def make_rag_cache_key(
+    question: str,
+    corpus_version: str,
+) -> str:
+    """Create a cache key for a rewritten question and document index."""
+
+    payload = {
+        "version": "m2-v1",
+        "question": question,
+        "corpus_version": corpus_version,
+    }
+
+    serialized = json.dumps(
+        payload,
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+    return hashlib.sha256(
+        serialized.encode("utf-8")
+    ).hexdigest()
+
+
+# ============================================================
 # FastAPI Application
 # ============================================================
 
@@ -51,9 +236,10 @@ app = FastAPI(
     description=(
         "A lightweight multi-provider LLM backend featuring "
         "real-time streaming, structured data extraction, "
-        "automatic provider fallback and response caching."
+        "automatic provider fallback, response caching "
+        "and document question answering."
     ),
-    version="1.0.0",
+    version="2.0.0",
     contact={"name": "Niyati R."},
     openapi_tags=[
         {
@@ -67,6 +253,10 @@ app = FastAPI(
         {
             "name": "Extraction",
             "description": "Validated structured data extraction.",
+        },
+        {
+            "name": "Document QA",
+            "description": "Document question answering with citations.",
         },
     ],
 )
@@ -543,6 +733,145 @@ async def extract(request: ExtractRequest) -> ExtractResponse:
         raise HTTPException(
             status_code=400,
             detail="The provider declined the request.",
+        ) from None
+
+    finally:
+        request_guard.release()
+
+
+# ============================================================
+# M2 — Document Question Answering Endpoint
+# ============================================================
+
+@app.post(
+    "/answer",
+    response_model=AnswerResponse,
+    tags=["Document QA"],
+    summary="Answer questions using the indexed document",
+    description=(
+        "Uses conversation history, hybrid retrieval, reranking, "
+        "a relevance gate and grounded answer generation."
+    ),
+    responses={
+        429: {"description": "Request limit reached."},
+        503: {"description": "Document index or providers unavailable."},
+        502: {"description": "Document answering failed."},
+    },
+)
+async def answer_document(
+    request: AnswerRequest,
+) -> AnswerResponse:
+    """Answer a question using verified document evidence."""
+
+    request_guard.check_rate()
+    request_guard.acquire()
+
+    start = time.perf_counter()
+
+    try:
+        # 1. Check document index availability.
+        if (
+            RAG_CHUNKS is None
+            or RAG_VECTORS is None
+            or CORPUS_VERSION is None
+        ):
+            raise HTTPException(
+                status_code=503,
+                detail="Document index is unavailable.",
+            )
+
+        # 2. Convert conversation history to dictionaries.
+        history = [
+            message.model_dump()
+            for message in request.history
+        ]
+
+        # 3. Rewrite the question and retrieve relevant chunks.
+        retrieval = await retrieve(
+            question=request.question,
+            chunks=RAG_CHUNKS,
+            vectors=RAG_VECTORS,
+            history=history,
+        )
+
+        rewritten_question = retrieval["question"]
+
+        # 4. Apply the relevance gate.
+        # Do not call the answer-generation model if evidence is insufficient.
+        if not retrieval["found"]:
+            logger.info(
+                "endpoint=/answer found=false reason=relevance_gate"
+            )
+
+            return AnswerResponse(
+                answer=UNKNOWN_ANSWER,
+                found=False,
+                citations=[],
+            )
+
+        # 5. Check the answer cache.
+        cache_key = make_rag_cache_key(
+            question=rewritten_question,
+            corpus_version=CORPUS_VERSION,
+        )
+
+        cached = RAG_RESPONSE_CACHE.get(cache_key)
+
+        if cached is not None:
+            logger.info("endpoint=/answer cache=hit")
+
+            return AnswerResponse.model_validate(cached)
+
+        # 6. Generate an answer using only the retrieved chunks.
+        result = await generate_answer(
+            question=rewritten_question,
+            chunks=retrieval["chunks"],
+        )
+
+        # 7. Validate the generated response.
+        response = AnswerResponse.model_validate(result)
+
+        # 8. Cache only supported answers with verified citations.
+        if response.found and response.citations:
+            RAG_RESPONSE_CACHE[cache_key] = response.model_dump()
+
+        latency_ms = round(
+            (time.perf_counter() - start) * 1000,
+            2,
+        )
+
+        logger.info(
+            "endpoint=/answer found=%s latency_ms=%.2f",
+            response.found,
+            latency_ms,
+        )
+
+        return response
+
+    except HTTPException:
+        raise
+
+    except ProvidersUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail="All LLM providers are currently unavailable.",
+        ) from None
+
+    except ProviderRefusal:
+        raise HTTPException(
+            status_code=502,
+            detail="The provider declined the document question.",
+        ) from None
+
+    except Exception as exc:
+        logger.warning(
+            "endpoint=/answer status=failed error=%s",
+            type(exc).__name__,
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to complete document question answering.",
         ) from None
 
     finally:

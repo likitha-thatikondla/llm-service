@@ -13,7 +13,10 @@ from pydantic import (
 from app.config import MAX_INPUT_CHARS
 
 
-# Reusable validated input types.
+# ============================================================
+# Reusable Validated Input Types
+# ============================================================
+
 InputText = Annotated[
     str,
     StringConstraints(
@@ -39,6 +42,10 @@ NonNegativeAmount = Annotated[
 ProviderName = Literal["gemini", "groq", "nvidia"]
 
 
+# ============================================================
+# Common Schema Configuration
+# ============================================================
+
 class StrictSchema(BaseModel):
     """Common validation rules for application schemas."""
 
@@ -48,6 +55,10 @@ class StrictSchema(BaseModel):
     )
 
 
+# ============================================================
+# M1 — Chat Schemas
+# ============================================================
+
 class ChatRequest(StrictSchema):
     """Input schema for streaming chat."""
 
@@ -56,6 +67,10 @@ class ChatRequest(StrictSchema):
         examples=["Explain machine learning in simple terms."],
     )
 
+
+# ============================================================
+# M1 — Extraction Schemas
+# ============================================================
 
 class ExtractRequest(StrictSchema):
     """Input schema for structured data extraction."""
@@ -82,6 +97,70 @@ class ExtractedData(StrictSchema):
     )
 
 
+# ============================================================
+# M2 — Document Question Answering Schemas
+# ============================================================
+
+class HistoryMessage(StrictSchema):
+    """A previous message in the conversation."""
+
+    role: Literal["user", "assistant"] = Field(
+        description="Role of the message sender.",
+    )
+
+    content: InputText = Field(
+        description="Content of the previous message.",
+    )
+
+
+class AnswerRequest(StrictSchema):
+    """Input schema for document question answering."""
+
+    question: InputText = Field(
+        description="Question to answer using the indexed document.",
+        examples=["What did participants say about page references?"],
+    )
+
+    history: list[HistoryMessage] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Optional conversation history for follow-up questions.",
+    )
+
+
+class AnswerCitation(StrictSchema):
+    """A verified citation from the source document."""
+
+    source: NonEmptyText = Field(
+        description="Source document filename.",
+    )
+
+    page: int = Field(
+        ge=1,
+        description="Page number containing the supporting evidence.",
+    )
+
+    quote: NonEmptyText = Field(
+        description="Exact supporting quotation from the document.",
+    )
+
+
+class AnswerResponse(StrictSchema):
+    """Response schema for document question answering."""
+
+    answer: NonEmptyText
+
+    found: bool
+
+    citations: list[AnswerCitation] = Field(
+        description="Verified citations supporting the answer.",
+    )
+
+
+# ============================================================
+# Shared Response Metadata
+# ============================================================
+
 class ResponseMetadata(StrictSchema):
     """Provider and latency information."""
 
@@ -100,6 +179,10 @@ class ExtractResponse(StrictSchema):
     data: ExtractedData
     meta: ResponseMetadata
 
+
+# ============================================================
+# Health Response
+# ============================================================
 
 class HealthResponse(StrictSchema):
     """Lightweight application health status."""
