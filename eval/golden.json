@@ -1,0 +1,183 @@
+
+[
+  {
+    "question": "What is the primary objective of the Document Intelligence Pilot?",
+    "expected_answer": "To return concise answers supported by evidence from the source document.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "How many design goals does the system have?",
+    "expected_answer": "Four design goals.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What should the system do when a question uses different wording from the document?",
+    "expected_answer": "Retrieve relevant passages even when the question uses different wording.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What relationships should the system preserve during document processing?",
+    "expected_answer": "Relationships between headings, paragraphs, and tables.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "How should the system handle page-level citations?",
+    "expected_answer": "Provide page-level citations for answers.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "When should the system avoid generating an answer?",
+    "expected_answer": "When the retrieved evidence is insufficient.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "Where are document parsing and embedding generation performed?",
+    "expected_answer": "Before deployment, on the local machine.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What does the deployed API load at startup?",
+    "expected_answer": "Precomputed text chunks and vectors.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "Why is the runtime designed to remain lightweight?",
+    "expected_answer": "To avoid depending on persistent local disk storage.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What does lexical matching identify?",
+    "expected_answer": "Exact terms.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What does vector similarity identify?",
+    "expected_answer": "Semantically related passages.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What happens after the two retrieval rankings are combined?",
+    "expected_answer": "Reranking selects the evidence passed to the answer model.",
+    "source_page": 2,
+    "type": "text"
+  },
+  {
+    "question": "What was the baseline Recall@5?",
+    "expected_answer": "0.72.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What was the Recall@5 with hybrid retrieval and reranking?",
+    "expected_answer": "0.88.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What was the baseline MRR?",
+    "expected_answer": "0.61.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What was the MRR with hybrid retrieval and reranking?",
+    "expected_answer": "0.79.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What was the citation accuracy of the baseline?",
+    "expected_answer": "0.76.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What was the abstention accuracy with hybrid retrieval and reranking?",
+    "expected_answer": "0.90.",
+    "source_page": 3,
+    "type": "table"
+  },
+  {
+    "question": "What did the pilot study evaluate?",
+    "expected_answer": "A document search assistant using a small collection of technical course notes.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "Why did participants find the answers easier to verify?",
+    "expected_answer": "Each response included a page reference and a short quotation from the original document.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "What was the first limitation identified in the review?",
+    "expected_answer": "Tables were sometimes separated from their headings during extraction.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "What reduced OCR accuracy?",
+    "expected_answer": "Low-quality scans.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "What did the team recommend preserving?",
+    "expected_answer": "Table structure.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "What should the team do with uncertain OCR output?",
+    "expected_answer": "Check uncertain OCR output.",
+    "source_page": 4,
+    "type": "scan"
+  },
+  {
+    "question": "Who funded the Document Intelligence Pilot?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "question": "How many participants took part in the pilot study?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "question": "What was the exact budget of the pilot?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "question": "Which university conducted the pilot study?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "question": "What was the name of the software development company?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  },
+  {
+    "question": "How long did the pilot study last?",
+    "expected_answer": "I don't know.",
+    "source_page": null,
+    "type": "unanswerable"
+  }
+]

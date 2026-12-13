@@ -1,0 +1,213 @@
+
+[
+  {
+    "id": "T01",
+    "type": "text",
+    "question": "What is the primary objective of the Document Intelligence Pilot?",
+    "expected_answer": "To return concise answers supported by evidence from source documents.",
+    "page": 2
+  },
+  {
+    "id": "T02",
+    "type": "text",
+    "question": "How many design goals does the system have?",
+    "expected_answer": "Four design goals.",
+    "page": 2
+  },
+  {
+    "id": "T03",
+    "type": "text",
+    "question": "What should the system do when a question uses different wording from the document?",
+    "expected_answer": "Retrieve relevant passages even when the question uses different wording.",
+    "page": 2
+  },
+  {
+    "id": "T04",
+    "type": "text",
+    "question": "How should relationships between headings, paragraphs, and tables be handled?",
+    "expected_answer": "The system should preserve relationships between headings, paragraphs, and tables.",
+    "page": 2
+  },
+  {
+    "id": "T05",
+    "type": "text",
+    "question": "What citation level should the system provide?",
+    "expected_answer": "Page-level citations.",
+    "page": 2
+  },
+  {
+    "id": "T06",
+    "type": "text",
+    "question": "Where are document parsing and embedding generation performed?",
+    "expected_answer": "Before deployment.",
+    "page": 2
+  },
+  {
+    "id": "T07",
+    "type": "text",
+    "question": "What does the deployed API load at startup?",
+    "expected_answer": "Precomputed text chunks and vectors.",
+    "page": 2
+  },
+  {
+    "id": "T08",
+    "type": "text",
+    "question": "Why does the deployed API load precomputed chunks and vectors?",
+    "expected_answer": "To keep the runtime lightweight and avoid depending on persistent local disk storage.",
+    "page": 2
+  },
+  {
+    "id": "T09",
+    "type": "text",
+    "question": "What does lexical matching identify in the hybrid retrieval system?",
+    "expected_answer": "Exact terms.",
+    "page": 2
+  },
+  {
+    "id": "T10",
+    "type": "text",
+    "question": "What does vector similarity identify?",
+    "expected_answer": "Semantically related passages.",
+    "page": 2
+  },
+  {
+    "id": "T11",
+    "type": "text",
+    "question": "What happens when the document does not contain the requested information?",
+    "expected_answer": "The system should return an explicit not-found response instead of guessing.",
+    "page": 2
+  },
+  {
+    "id": "T12",
+    "type": "text",
+    "question": "What happens after lexical and vector search results are combined?",
+    "expected_answer": "The combined ranked lists are reranked to select evidence for answer generation.",
+    "page": 2
+  },
+  {
+    "id": "TB01",
+    "type": "table",
+    "question": "What is the baseline Recall@5 value?",
+    "expected_answer": "0.72",
+    "page": 3
+  },
+  {
+    "id": "TB02",
+    "type": "table",
+    "question": "What is the Recall@5 value for hybrid retrieval with reranking?",
+    "expected_answer": "0.88",
+    "page": 3
+  },
+  {
+    "id": "TB03",
+    "type": "table",
+    "question": "What are the baseline and hybrid plus reranking MRR values?",
+    "expected_answer": "Baseline MRR is 0.61 and hybrid plus reranking MRR is 0.79.",
+    "page": 3
+  },
+  {
+    "id": "TB04",
+    "type": "table",
+    "question": "What are the baseline and hybrid plus reranking citation accuracy values?",
+    "expected_answer": "Baseline citation accuracy is 0.76 and hybrid plus reranking citation accuracy is 0.93.",
+    "page": 3
+  },
+  {
+    "id": "TB05",
+    "type": "table",
+    "question": "What are the baseline and hybrid plus reranking abstention accuracy values?",
+    "expected_answer": "Baseline abstention accuracy is 0.70 and hybrid plus reranking abstention accuracy is 0.90.",
+    "page": 3
+  },
+  {
+    "id": "TB06",
+    "type": "table",
+    "question": "Which evaluation metric has the largest absolute improvement?",
+    "expected_answer": "Abstention accuracy.",
+    "page": 3
+  },
+  {
+    "id": "S01",
+    "type": "scan",
+    "question": "What did the pilot study evaluate?",
+    "expected_answer": "A document search assistant using a small collection of technical course notes.",
+    "page": 4
+  },
+  {
+    "id": "S02",
+    "type": "scan",
+    "question": "Why did participants find answers easier to verify?",
+    "expected_answer": "Each response included a page reference and a short quotation from the original document.",
+    "page": 4
+  },
+  {
+    "id": "S03",
+    "type": "scan",
+    "question": "What was the first limitation identified during the review?",
+    "expected_answer": "Tables were sometimes separated from their headings during extraction.",
+    "page": 4
+  },
+  {
+    "id": "S04",
+    "type": "scan",
+    "question": "What was the second limitation identified during the review?",
+    "expected_answer": "Low-quality scans reduced OCR accuracy.",
+    "page": 4
+  },
+  {
+    "id": "S05",
+    "type": "scan",
+    "question": "What did the team recommend regarding uncertain OCR output?",
+    "expected_answer": "Check uncertain OCR output.",
+    "page": 4
+  },
+  {
+    "id": "S06",
+    "type": "scan",
+    "question": "Which group recorded the field-study note?",
+    "expected_answer": "Documentation Review Group.",
+    "page": 4
+  },
+  {
+    "id": "U01",
+    "type": "unanswerable",
+    "question": "What programming language was used to develop the pilot?",
+    "expected_answer": "I don't know.",
+    "page": null
+  },
+  {
+    "id": "U02",
+    "type": "unanswerable",
+    "question": "How many people participated in the pilot study?",
+    "expected_answer": "I don't know.",
+    "page": null
+  },
+  {
+    "id": "U03",
+    "type": "unanswerable",
+    "question": "What was the financial budget of the pilot?",
+    "expected_answer": "I don't know.",
+    "page": null
+  },
+  {
+    "id": "U04",
+    "type": "unanswerable",
+    "question": "Which cloud provider hosted the deployed API?",
+    "expected_answer": "I don't know.",
+    "page": null
+  },
+  {
+    "id": "U05",
+    "type": "unanswerable",
+    "question": "What was the exact OCR accuracy percentage achieved?",
+    "expected_answer": "I don't know.",
+    "page": null
+  },
+  {
+    "id": "U06",
+    "type": "unanswerable",
+    "question": "What was the name of the software framework used for the pilot?",
+    "expected_answer": "I don't know.",
+    "page": null
+  }
+]

@@ -1,0 +1,31 @@
+question,type,answerable,best_score,expected_page,retrieved_pages,page_hit
+What is the primary objective of the Document Intelligence Pilot?,text,True,-3.3031216,2,"[1, 2, 3]",True
+How many design goals does the system have?,text,True,-3.4787273,2,"[1, 2, 3]",True
+What should the system do when a question uses different wording from the document?,text,True,-3.5404973,2,"[1, 2, 3]",True
+What relationships should the system preserve during document processing?,text,True,-3.573017,2,"[1, 2, 3, 4]",True
+How should the system handle page-level citations?,text,True,-3.6240952,2,"[1, 2, 3, 4]",True
+When should the system avoid generating an answer?,text,True,-3.6062527,2,"[1, 2, 3]",True
+Where are document parsing and embedding generation performed?,text,True,-3.4556713,2,"[1, 2, 3]",True
+What does the deployed API load at startup?,text,True,-3.5136304,2,"[1, 2, 3]",True
+Why is the runtime designed to remain lightweight?,text,True,-3.6042583,2,"[1, 2, 3]",True
+What does lexical matching identify?,text,True,-3.6338797,2,"[2, 3, 4]",True
+What does vector similarity identify?,text,True,-3.685062,2,"[2, 3]",True
+What happens after the two retrieval rankings are combined?,text,True,-3.6558695,2,"[2, 3]",True
+What was the baseline Recall@5?,table,True,-3.4792976,3,"[1, 2, 3, 4]",True
+What was the Recall@5 with hybrid retrieval and reranking?,table,True,-3.4011855,3,"[2, 3, 4]",True
+What was the baseline MRR?,table,True,-3.509256,3,"[2, 3, 4]",True
+What was the MRR with hybrid retrieval and reranking?,table,True,-3.4290168,3,"[2, 3, 4]",True
+What was the citation accuracy of the baseline?,table,True,-3.4327798,3,"[2, 3, 4]",True
+What was the abstention accuracy with hybrid retrieval and reranking?,table,True,-3.41273,3,"[1, 2, 3]",True
+What did the pilot study evaluate?,scan,True,-3.4214337,4,"[1, 3, 4]",True
+Why did participants find the answers easier to verify?,scan,True,-3.512213,4,"[1, 2, 3, 4]",True
+What was the first limitation identified in the review?,scan,True,-3.4759436,4,"[2, 3, 4]",True
+What reduced OCR accuracy?,scan,True,-3.5023928,4,"[1, 3, 4]",True
+What did the team recommend preserving?,scan,True,-3.5527954,4,"[1, 2, 3, 4]",True
+What should the team do with uncertain OCR output?,scan,True,-3.5349548,4,"[1, 2, 3, 4]",True
+Who funded the Document Intelligence Pilot?,unanswerable,False,-3.5834007,,"[1, 2, 3, 4]",
+How many participants took part in the pilot study?,unanswerable,False,-3.5792365,,"[1, 3, 4]",
+What was the exact budget of the pilot?,unanswerable,False,-3.7217913,,"[1, 2, 3, 4]",
+Which university conducted the pilot study?,unanswerable,False,-3.6295924,,"[1, 2, 3, 4]",
+What was the name of the software development company?,unanswerable,False,-3.7648423,,"[1, 2, 3, 4]",
+How long did the pilot study last?,unanswerable,False,-3.6169286,,"[1, 2, 3, 4]",

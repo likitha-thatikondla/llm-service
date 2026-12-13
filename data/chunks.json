@@ -1,0 +1,86 @@
+[
+  {
+    "chunk_id": 0,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 1,
+    "page_type": "text",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "Document Intelligence Pilot — Sample Corpus\nPage 1\nDOCUMENT INTELLIGENCE PILOT\nSample source document for Milestone 2 RAG implementation\nPurpose. This controlled sample corpus is designed to test document question answering. It contains\nordinary text, a structured table, and a rasterized scanned page.\nUsage. Ask questions about the project goals, evaluation metrics, processing constraints, and field-study\nobservations. Answers should cite the correct page and abstain when evidence is absent.\nDocument contents\nPage 2: project context and design goals\nPage 3: evaluation metrics table\nPage 4: scanned field-study note",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 1\n\nDocument Intelligence Pilot — Sample Corpus\nPage 1\nDOCUMENT INTELLIGENCE PILOT\nSample source document for Milestone 2 RAG implementation\nPurpose. This controlled sample corpus is designed to test document question answering. It contains\nordinary text, a structured table, and a rasterized scanned page.\nUsage. Ask questions about the project goals, evaluation metrics, processing constraints, and field-study\nobservations. Answers should cite the correct page and abstain when evidence is absent.\nDocument contents\nPage 2: project context and design goals\nPage 3: evaluation metrics table\nPage 4: scanned field-study note",
+    "word_count": 88
+  },
+  {
+    "chunk_id": 1,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 2,
+    "page_type": "text",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "Document Intelligence Pilot — Sample Corpus Page 2 1. Project context The Document Intelligence Pilot is a small-scale prototype designed to answer questions from a fixed collection of technical documents. Its primary objective is to return concise answers supported by evidence from the source document. 1.1 Design goals The system has four design goals: (1) retrieve relevant passages even when a question uses different wording; (2) preserve relationships between headings, paragraphs, and tables; (3) provide page-level citations; and (4) avoid generating answers when retrieved evidence is insufficient. 1.2 Processing constraints Document parsing and embedding generation are performed before deployment. The deployed API loads precomputed text chunks and vectors at startup. This keeps the runtime lightweight and avoids depending on persistent",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 2\n\nDocument Intelligence Pilot — Sample Corpus Page 2 1. Project context The Document Intelligence Pilot is a small-scale prototype designed to answer questions from a fixed collection of technical documents. Its primary objective is to return concise answers supported by evidence from the source document. 1.1 Design goals The system has four design goals: (1) retrieve relevant passages even when a question uses different wording; (2) preserve relationships between headings, paragraphs, and tables; (3) provide page-level citations; and (4) avoid generating answers when retrieved evidence is insufficient. 1.2 Processing constraints Document parsing and embedding generation are performed before deployment. The deployed API loads precomputed text chunks and vectors at startup. This keeps the runtime lightweight and avoids depending on persistent",
+    "word_count": 120
+  },
+  {
+    "chunk_id": 2,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 2,
+    "page_type": "text",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "Document parsing and embedding generation are performed before deployment. The deployed API loads precomputed text chunks and vectors at startup. This keeps the runtime lightweight and avoids depending on persistent local disk storage. The prototype uses hybrid retrieval: lexical matching identifies exact terms, while vector similarity finds semantically related passages. The ranked lists are combined before reranking selects evidence for answer generation. 1.3 Grounding policy Answers must be supported by retrieved passages. Each factual claim should include a page citation. If the document does not contain the requested information, the system should return an explicit not-found response instead of guessing.",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 2\n\nDocument parsing and embedding generation are performed before deployment. The deployed API loads precomputed text chunks and vectors at startup. This keeps the runtime lightweight and avoids depending on persistent local disk storage. The prototype uses hybrid retrieval: lexical matching identifies exact terms, while vector similarity finds semantically related passages. The ranked lists are combined before reranking selects evidence for answer generation. 1.3 Grounding policy Answers must be supported by retrieved passages. Each factual claim should include a page citation. If the document does not contain the requested information, the system should return an explicit not-found response instead of guessing.",
+    "word_count": 100
+  },
+  {
+    "chunk_id": 3,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 3,
+    "page_type": "table",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "Document Intelligence Pilot — Sample Corpus Page 3 2. Evaluation summary The following table contains illustrative measurements created for parser and retrieval testing. These are sample values, not claims about a real deployed system. Metric Baseline Hybrid + reranking Interpretation Recall@5 0.72 0.88 Relevant passage appears in top five MRR 0.61 0.79 Relevant result ranks earlier Citation accuracy 0.76 0.93 Citation points to supporting page Abstention accuracy 0.70 0.90 Correctly rejects unsupported questions 2.1 Reading the results The hybrid configuration performs better than the baseline on all four listed metrics. The largest absolute improvement is in abstention accuracy, which measures whether the system correctly declines to answer questions unsupported by the document. The table should be extracted as one logical",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 3\n\nDocument Intelligence Pilot — Sample Corpus Page 3 2. Evaluation summary The following table contains illustrative measurements created for parser and retrieval testing. These are sample values, not claims about a real deployed system. Metric Baseline Hybrid + reranking Interpretation Recall@5 0.72 0.88 Relevant passage appears in top five MRR 0.61 0.79 Relevant result ranks earlier Citation accuracy 0.76 0.93 Citation points to supporting page Abstention accuracy 0.70 0.90 Correctly rejects unsupported questions 2.1 Reading the results The hybrid configuration performs better than the baseline on all four listed metrics. The largest absolute improvement is in abstention accuracy, which measures whether the system correctly declines to answer questions unsupported by the document. The table should be extracted as one logical",
+    "word_count": 120
+  },
+  {
+    "chunk_id": 4,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 3,
+    "page_type": "table",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "The largest absolute improvement is in abstention accuracy, which measures whether the system correctly declines to answer questions unsupported by the document. The table should be extracted as one logical unit. Separating rows from their column headings can make values ambiguous during retrieval.",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 3\n\nThe largest absolute improvement is in abstention accuracy, which measures whether the system correctly declines to answer questions unsupported by the document. The table should be extracted as one logical unit. Separating rows from their column headings can make values ambiguous during retrieval.",
+    "word_count": 43
+  },
+  {
+    "chunk_id": 5,
+    "document": "source.pdf",
+    "section": "Document Intelligence Pilot — Sample Corpus",
+    "page": 3,
+    "page_type": "table",
+    "is_table": true,
+    "needs_person_review": false,
+    "text": "| Metric | Baseline | Hybrid + reranking | Interpretation |\n| --- | --- | --- | --- |\n| Recall@5 | 0.72 | 0.88 | Relevant passage appears in top five |\n| MRR | 0.61 | 0.79 | Relevant result ranks earlier |\n| Citation accuracy | 0.76 | 0.93 | Citation points to supporting page |\n| Abstention accuracy | 0.70 | 0.90 | Correctly rejects unsupported questions |",
+    "content": "Document: source.pdf\nSection: Document Intelligence Pilot — Sample Corpus\nPage: 3\n\n| Metric | Baseline | Hybrid + reranking | Interpretation |\n| --- | --- | --- | --- |\n| Recall@5 | 0.72 | 0.88 | Relevant passage appears in top five |\n| MRR | 0.61 | 0.79 | Relevant result ranks earlier |\n| Citation accuracy | 0.76 | 0.93 | Citation points to supporting page |\n| Abstention accuracy | 0.70 | 0.90 | Correctly rejects unsupported questions |",
+    "word_count": 73
+  },
+  {
+    "chunk_id": 6,
+    "document": "source.pdf",
+    "section": "FIELD STUDY NOTE",
+    "page": 4,
+    "page_type": "scanned",
+    "is_table": false,
+    "needs_person_review": false,
+    "text": "FIELD STUDY NOTE\n\nSection 4: Observations from the pilot\n\nThe pilot study evaluated a document search assistant\n\nusing a small collection of technical course notes.\n\nParticipants reported that answers were easier to verify\nwhen each response included a page reference and a short\n\nquotation from the original document.\n\nThe review identified two limitations. First, tables were\nsometimes separated from their headings during extraction.\n\nSecond, low-quality scans reduced OCR accuracy.\nThe team recommends preserving table structure, checking\nuncertain OCR output, and testing questions whose answers\n\nare not present in the source material.\n\nRecorded by: Documentation Review Group\n\nDate: 12 September 2026\n\nDocument Intelligence Pilot — Sample Corpus Page 4",
+    "content": "Document: source.pdf\nSection: FIELD STUDY NOTE\nPage: 4\n\nFIELD STUDY NOTE\n\nSection 4: Observations from the pilot\n\nThe pilot study evaluated a document search assistant\n\nusing a small collection of technical course notes.\n\nParticipants reported that answers were easier to verify\nwhen each response included a page reference and a short\n\nquotation from the original document.\n\nThe review identified two limitations. First, tables were\nsometimes separated from their headings during extraction.\n\nSecond, low-quality scans reduced OCR accuracy.\nThe team recommends preserving table structure, checking\nuncertain OCR output, and testing questions whose answers\n\nare not present in the source material.\n\nRecorded by: Documentation Review Group\n\nDate: 12 September 2026\n\nDocument Intelligence Pilot — Sample Corpus Page 4",
+    "word_count": 108
+  }
+]

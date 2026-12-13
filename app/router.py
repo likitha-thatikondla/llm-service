@@ -286,3 +286,87 @@ async def route_extraction(
     raise ProvidersUnavailable(
         "No provider returned a valid structured response."
     )
+
+# ============================================================
+# General Completion Fallback — M2
+# ============================================================
+
+async def route_completion(
+    messages: list[dict],
+    max_tokens: int = CHAT_MAX_TOKENS,
+) -> tuple[ProviderConfig, str]:
+    """Generate a non-streaming response using provider fallback."""
+
+    loop = asyncio.get_running_loop()
+    overall_deadline = loop.time() + REQUEST_TIMEOUT_SECONDS
+
+    for provider in PROVIDERS:
+
+        if loop.time() >= overall_deadline:
+            break
+
+        deadline = min(
+            loop.time() + PROVIDER_TIMEOUT_SECONDS,
+            overall_deadline,
+        )
+
+        logger.info(
+            "endpoint=/answer provider=%s status=attempting",
+            provider.name,
+        )
+
+        try:
+            async with asyncio.timeout_at(deadline):
+
+                response = await complete(
+                    provider=provider,
+                    messages=messages,
+                    max_tokens=max_tokens,
+                )
+
+                if not response.choices:
+                    raise ValueError("Model returned no choices.")
+
+                choice = response.choices[0]
+
+                if (
+                    choice.finish_reason == "content_filter"
+                    or getattr(choice.message, "refusal", None)
+                ):
+                    raise ProviderRefusal(
+                        "Provider declined the request."
+                    )
+
+                content = choice.message.content
+
+                if not content or choice.finish_reason != "stop":
+                    raise ValueError(
+                        "Empty or incomplete model response."
+                    )
+
+                content = content.strip()
+
+            logger.info(
+                "endpoint=/answer provider=%s status=success",
+                provider.name,
+            )
+
+            return provider, content
+
+        except asyncio.CancelledError:
+            raise
+
+        except ProviderRefusal:
+            raise
+
+        except Exception as exc:
+            log_failure("/answer", provider, exc)
+
+            logger.info(
+                "endpoint=/answer provider=%s status=fallback",
+                provider.name,
+            )
+
+    raise ProvidersUnavailable(
+        "All LLM providers are currently unavailable."
+    )
