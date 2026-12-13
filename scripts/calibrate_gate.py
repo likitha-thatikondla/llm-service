@@ -1,178 +1,195 @@
 
-"""Calibrate the relevance gate using the golden question set."""
+"""Collect multi-signal relevance features for gate analysis.
+
+This is an exploratory calibration script. Its output must not be
+treated as independent test performance when using the same questions
+as the final golden evaluation set.
+"""
 
 import asyncio
 import csv
 import json
 from pathlib import Path
 
+import numpy as np
+
 from app.retrieval.pipeline import retrieve
 
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLDEN_PATH = ROOT / "eval" / "golden.json"
-OUTPUT_PATH = ROOT / "eval" / "gate_calibration.csv"
 
-# Temporary permissive threshold: collect scores without rejecting results.
+GOLDEN_PATH = ROOT / "eval" / "golden.json"
+CHUNKS_PATH = ROOT / "data" / "chunks.json"
+VECTORS_PATH = ROOT / "data" / "vectors.npy"
+
+OUTPUT_PATH = ROOT / "eval" / "gate_multisignal_calibration.csv"
+
+# Permissive threshold: collect reranked results without normal rejection.
 TEMP_THRESHOLD = -1_000_000
 
 
-def evaluate_threshold(rows, threshold):
-    """Calculate balanced accuracy for a candidate threshold."""
+def score_summary(chunks, field):
+    """Return maximum and mean values for a score field."""
 
-    tp = fp = tn = fn = 0
+    values = []
 
-    for row in rows:
-        actual = row["answerable"]
-        predicted = row["best_score"] >= threshold
+    for chunk in chunks:
+        value = chunk.get(field)
 
-        if actual and predicted:
-            tp += 1
-        elif not actual and predicted:
-            fp += 1
-        elif not actual and not predicted:
-            tn += 1
-        else:
-            fn += 1
+        if value is None:
+            continue
 
-    recall = tp / (tp + fn) if tp + fn else 0
-    specificity = tn / (tn + fp) if tn + fp else 0
+        value = float(value)
 
-    balanced_accuracy = (recall + specificity) / 2
+        if np.isfinite(value):
+            values.append(value)
 
-    return {
-        "threshold": threshold,
-        "balanced_accuracy": balanced_accuracy,
-        "recall": recall,
-        "specificity": specificity,
-        "tp": tp,
-        "fp": fp,
-        "tn": tn,
-        "fn": fn,
-    }
+    if not values:
+        return None, None
+
+    return max(values), float(np.mean(values))
+
+
+def top_score(chunks, field):
+    """Return a score from the top reranked chunk."""
+
+    if not chunks:
+        return None
+
+    value = chunks[0].get(field)
+
+    if value is None:
+        return None
+
+    return float(value)
 
 
 async def main():
     with GOLDEN_PATH.open(encoding="utf-8") as file:
         questions = json.load(file)
 
-    import numpy as np
+    with CHUNKS_PATH.open(encoding="utf-8") as file:
+        source_chunks = json.load(file)
 
-    chunks = json.loads(
-        (ROOT / "data" / "chunks.json").read_text(encoding="utf-8")
-    )
-    vectors = np.load(ROOT / "data" / "vectors.npy")
+    vectors = np.load(VECTORS_PATH)
+
+    if len(source_chunks) != len(vectors):
+        raise ValueError("Chunk count and vector count do not match.")
 
     rows = []
 
     for index, item in enumerate(questions, start=1):
+
         result = await retrieve(
             question=item["question"],
-            chunks=chunks,
+            chunks=source_chunks,
             vectors=vectors,
             relevance_threshold=TEMP_THRESHOLD,
         )
 
-        score = result["best_score"]
+        retrieved = result.get("chunks", [])
 
-        if score is None:
+        if not retrieved:
             raise ValueError(
-                f"No reranker score returned for question {index}"
+                f"No chunks returned for question {index}."
             )
 
+        # All four signals should survive the reranking operation.
+        required_fields = (
+            "vector_score",
+            "bm25_score",
+            "rrf_score",
+            "rerank_score",
+        )
+
+        missing = [
+            field
+            for field in required_fields
+            if any(field not in chunk for chunk in retrieved)
+        ]
+
+        if missing:
+            raise ValueError(
+                f"Question {index}: missing score fields: {missing}"
+            )
+
+        features = {}
+
+        for field in required_fields:
+            maximum, mean = score_summary(retrieved, field)
+
+            features[f"{field}_max"] = maximum
+            features[f"{field}_mean"] = mean
+            features[f"{field}_top1"] = top_score(retrieved, field)
+
+        expected_page = item.get(
+            "source_page",
+            item.get("expected_page", item.get("page")),
+        )
+
+        if expected_page is not None:
+            expected_page = int(expected_page)
+
         retrieved_pages = sorted({
-            chunk["page"] for chunk in result["chunks"]
+            int(chunk["page"])
+            for chunk in retrieved
+            if chunk.get("page") is not None
         })
 
-        expected_page = item["source_page"]
+        page_hit = (
+            expected_page in retrieved_pages
+            if expected_page is not None
+            else None
+        )
 
-        rows.append({
+        row = {
+            "id": item.get("id", f"Q{index:02d}"),
             "question": item["question"],
             "type": item["type"],
             "answerable": expected_page is not None,
-            "best_score": float(score),
             "expected_page": expected_page,
-            "retrieved_pages": retrieved_pages,
-            "page_hit": (
-                expected_page in retrieved_pages
-                if expected_page is not None
-                else None
-            ),
-        })
+            "retrieved_pages": json.dumps(retrieved_pages),
+            "page_hit": page_hit,
+            "top_chunk_id": retrieved[0].get("chunk_id"),
+            **features,
+        }
+
+        rows.append(row)
 
         print(
             f"[{index}/{len(questions)}] "
-            f"Score={score:.5f} "
-            f"Expected page={expected_page} "
-            f"Retrieved={retrieved_pages}"
+            f"{row['id']} | "
+            f"Reranker={features['rerank_score_top1']:.5f} | "
+            f"Vector={features['vector_score_top1']:.5f} | "
+            f"BM25={features['bm25_score_top1']:.5f} | "
+            f"RRF={features['rrf_score_top1']:.5f}"
         )
 
-    # Save individual question results.
-    with OUTPUT_PATH.open("w", newline="", encoding="utf-8") as file:
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    fieldnames = list(rows[0].keys())
+
+    with OUTPUT_PATH.open(
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as file:
+
         writer = csv.DictWriter(
             file,
-            fieldnames=[
-                "question",
-                "type",
-                "answerable",
-                "best_score",
-                "expected_page",
-                "retrieved_pages",
-                "page_hit",
-            ],
+            fieldnames=fieldnames,
         )
+
         writer.writeheader()
-
-        for row in rows:
-            writer.writerow(row)
-
-    # Test thresholds between observed scores.
-    scores = sorted({row["best_score"] for row in rows})
-
-    candidates = [
-        scores[0] - 0.001,
-        *[
-            (scores[i] + scores[i + 1]) / 2
-            for i in range(len(scores) - 1)
-        ],
-        scores[-1] + 0.001,
-    ]
-
-    evaluations = [
-        evaluate_threshold(rows, threshold)
-        for threshold in candidates
-    ]
-
-    best = max(
-        evaluations,
-        key=lambda item: (
-            item["balanced_accuracy"],
-            item["threshold"],
-        ),
-    )
-
-    answerable = [row for row in rows if row["answerable"]]
-    page_hits = sum(row["page_hit"] for row in answerable)
+        writer.writerows(rows)
 
     print("\n" + "=" * 55)
-    print("GATE CALIBRATION SUMMARY")
+    print("MULTI-SIGNAL FEATURE COLLECTION COMPLETE")
     print("=" * 55)
     print("Questions:", len(rows))
-    print("Answerable:", len(answerable))
-    print("Unanswerable:", len(rows) - len(answerable))
-    print(
-        "Expected-page retrieval:",
-        f"{page_hits}/{len(answerable)}"
-    )
-    print("\nBest candidate threshold:", best["threshold"])
-    print("Balanced accuracy:", round(best["balanced_accuracy"], 4))
-    print("Recall:", round(best["recall"], 4))
-    print("Specificity:", round(best["specificity"], 4))
-    print(
-        "TP / FP / TN / FN:",
-        best["tp"], best["fp"], best["tn"], best["fn"]
-    )
-    print("\nDetailed results saved to:", OUTPUT_PATH)
+    print("Answerable:", sum(row["answerable"] for row in rows))
+    print("Unanswerable:", sum(not row["answerable"] for row in rows))
+    print("Output:", OUTPUT_PATH)
 
 
 if __name__ == "__main__":

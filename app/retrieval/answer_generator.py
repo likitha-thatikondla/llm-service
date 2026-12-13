@@ -1,5 +1,5 @@
 
-"""Generate document-grounded answers with validated citations."""
+"""Generate document-grounded answers with evidence and citation validation."""
 
 import json
 import re
@@ -20,7 +20,6 @@ def extract_json(response: str) -> dict:
 
     response = response.strip()
 
-    # Handle optional Markdown code fences.
     response = re.sub(
         r"^```(?:json)?\s*|\s*```$",
         "",
@@ -45,7 +44,7 @@ async def generate_answer(
     question: str,
     chunks: list[dict],
 ) -> dict:
-    """Generate an answer using only retrieved document evidence."""
+    """Generate an answer only when retrieved evidence supports it."""
 
     if not question.strip():
         raise ValueError("Question cannot be empty.")
@@ -57,7 +56,7 @@ async def generate_answer(
             "citations": [],
         }
 
-    # 1. Prepare the retrieved evidence.
+    # 1. Prepare retrieved evidence.
     evidence = []
 
     for index, chunk in enumerate(chunks, start=1):
@@ -68,25 +67,42 @@ async def generate_answer(
 
     evidence_text = "\n\n".join(evidence)
 
-    # 2. Prepare instructions for the answer model.
+    # 2. Require an explicit evidence-sufficiency decision.
     messages = [
         {
             "role": "system",
             "content": (
                 "You are a document question-answering assistant. "
-                "Answer ONLY using the supplied document chunks. "
-                "Do not use outside knowledge. "
-                "If the evidence does not answer the question, "
-                "return 'I don't know'. "
-                "Cite supporting pages in the answer using [p.N]. "
+                "Use ONLY the supplied document chunks. "
+                "Do not use outside knowledge or assumptions.\n\n"
+
+                "First determine whether the supplied evidence "
+                "directly supports an answer to the question.\n\n"
+
+                "Set supported=true ONLY when the evidence contains "
+                "the information needed to answer the question. "
+                "A passage being related to the topic is not enough. "
+                "Do not infer missing numbers, dates, names, or facts. "
+                "Do not treat a mention of a subject as proof of a "
+                "specific value about that subject.\n\n"
+
+                "If the evidence is insufficient, set supported=false, "
+                "use the exact answer "
+                "'I don't know. I could not find this in the document.' "
+                "and return an empty citations list.\n\n"
+
+                "If supported=true, provide a concise answer and "
+                "at least one exact quotation that directly supports "
+                "the answer. Quotes must be copied exactly from "
+                "the supplied chunks.\n\n"
+
                 "Return valid JSON only, with this exact structure:\n"
                 "{"
-                '"answer": "Your answer with page citations", '
+                '"supported": true, '
+                '"answer": "Answer based only on the evidence", '
                 '"citations": ['
-                '{"page": 4, "quote": "Exact supporting text from a chunk"}'
+                '{"page": 4, "quote": "Exact supporting text"}'
                 "]}"
-                "\nEach quote must be copied exactly from a supplied chunk. "
-                "Do not invent page numbers or quotations."
             ),
         },
         {
@@ -98,7 +114,7 @@ async def generate_answer(
         },
     ]
 
-    # 3. Generate an answer using the existing provider fallback.
+    # 3. Generate using the existing provider fallback.
     _, response_text = await route_completion(
         messages=messages,
         max_tokens=512,
@@ -106,12 +122,23 @@ async def generate_answer(
 
     result = extract_json(response_text)
 
+    # 4. Require an explicit positive support decision.
+    if result.get("supported") is not True:
+        return {
+            "answer": UNKNOWN_ANSWER,
+            "found": False,
+            "citations": [],
+        }
+
     answer = result.get("answer")
 
     if not isinstance(answer, str) or not answer.strip():
-        raise ValueError("Answer model returned an empty answer.")
+        return {
+            "answer": UNKNOWN_ANSWER,
+            "found": False,
+            "citations": [],
+        }
 
-    # 4. Handle questions the model cannot answer.
     if "i don't know" in answer.lower():
         return {
             "answer": UNKNOWN_ANSWER,
@@ -119,7 +146,7 @@ async def generate_answer(
             "citations": [],
         }
 
-    # 5. Build a mapping of pages actually supplied to the model.
+    # 5. Map pages actually supplied to the model.
     supplied_pages = {}
 
     for chunk in chunks:
@@ -162,20 +189,18 @@ async def generate_answer(
         if matching_chunk is None:
             continue
 
-        # Avoid duplicate citations for the same page.
         if page in cited_pages:
             continue
 
         cited_pages.add(page)
 
-        # Construct citation metadata from retrieved evidence.
         verified_citations.append({
             "source": matching_chunk["document"],
             "page": page,
             "quote": quote,
         })
 
-    # 7. Abstain if no citation could be verified.
+    # 7. Abstain if no supporting quotation can be verified.
     if not verified_citations:
         return {
             "answer": UNKNOWN_ANSWER,
@@ -183,8 +208,7 @@ async def generate_answer(
             "citations": [],
         }
 
-    # 8. Remove all model-generated page references.
-    # This also handles spacing variations such as [p. 4].
+    # 8. Remove model-generated page references.
     answer = re.sub(
         r"\[\s*p\.\s*\d+\s*\]",
         "",
@@ -192,7 +216,7 @@ async def generate_answer(
         flags=re.IGNORECASE,
     )
 
-    # 9. Reconstruct page references using verified citations only.
+    # 9. Reconstruct page references from verified citations.
     answer = answer.strip()
 
     for page in sorted(cited_pages):
